@@ -2,6 +2,22 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<!-- Google Tag Manager (GTM-T5LHXPXS). Skipped if the visitor has turned off
+     visitor statistics on the privacy page, or their browser sends Global Privacy Control. -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function(w,d,s,l,i){
+    try { if (localStorage.getItem('bhcm-analytics-off') === '1') return; } catch (e) {}
+    if (navigator.globalPrivacyControl) return;
+    w[l].push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+    var f=d.getElementsByTagName(s)[0], j=d.createElement(s);
+    j.async=true; j.src='https://www.googletagmanager.com/gtm.js?id='+i;
+    f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-T5LHXPXS');
+</script>
+<!-- End Google Tag Manager -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Privacy · Blackshaw Head Community Map</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -32,12 +48,43 @@
   <h2>Other services</h2>
   <p>The background map comes from OpenStreetMap, and the parish boundary from mySociety's MapIt. Your browser contacts them to show the map. The "Directions" button opens Google Maps.</p>
 
+  <h2>Visitor statistics</h2>
+  <p>We use Google Analytics, through Google Tag Manager, to count how many people use the map and which features they use, so we can tell whether it's helping and improve it. It sets cookies in your browser and sends Google information such as the pages you view, roughly where you are (town or region), and the type of device and browser. It never receives house submissions or email addresses. We use these figures only to understand use of the map.</p>
+  <p>You can turn this off for this browser at any time. If your browser sends a Global Privacy Control signal, it's already off.</p>
+  <p><button class="btn" type="button" id="stats-toggle">Turn off visitor statistics</button> <span id="stats-state" role="status"></span></p>
+
   <h2>Listed buildings</h2>
   <p>Names and positions of listed buildings come from the National Heritage List for England, published by Historic England.</p>
 </main>
 <script src="config.js"></script>
 <script>
   try { if (window.MAP_CONFIG && MAP_CONFIG.contactEmail) document.getElementById("contact").textContent = MAP_CONFIG.contactEmail; } catch (_) {}
+  (function () {
+    var KEY = "bhcm-analytics-off", btn = document.getElementById("stats-toggle"), out = document.getElementById("stats-state");
+    function isOff() { try { return localStorage.getItem(KEY) === "1"; } catch (_) { return false; } }
+    function show() {
+      if (navigator.globalPrivacyControl) { btn.hidden = true; out.textContent = "Visitor statistics are off: your browser asks sites not to track you."; return; }
+      btn.textContent = isOff() ? "Turn visitor statistics back on" : "Turn off visitor statistics";
+      out.textContent = isOff() ? "Visitor statistics are off in this browser." : "Visitor statistics are on.";
+    }
+    btn.addEventListener("click", function () {
+      try {
+        if (isOff()) localStorage.removeItem(KEY);
+        else {
+          localStorage.setItem(KEY, "1");
+          // remove Google Analytics cookies already set for this site
+          document.cookie.split(";").forEach(function (c) {
+            var n = c.split("=")[0].trim();
+            if (/^_ga/.test(n)) ["", "; domain=." + location.hostname.replace(/^www\./, "")].forEach(function (d) {
+              document.cookie = n + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/" + d;
+            });
+          });
+        }
+      } catch (_) { out.textContent = "Your browser blocked this setting. Blocking cookies for this site in your browser settings has the same effect."; return; }
+      show();
+    });
+    show();
+  })();
 </script>
 </body>
 </html>
