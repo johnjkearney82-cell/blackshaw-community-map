@@ -235,6 +235,7 @@
     appEl.classList.toggle("adding", mode === "add");
     document.getElementById("addBtn").textContent = mode === "add" ? "Cancel" : "Add your house";
     updateNext();
+    if (typeof showFind === "function") showFind();
     if (mode === "add") { sheet.appendChild(addForm()); return; }
     const sel = all().find(p => p.id === selId);
     if (sel) { sheet.appendChild(placeCard(sel)); return; }
@@ -262,9 +263,11 @@
       h("h2", {}, p.name),
       p.lane ? h("p", { class: "meta" }, p.lane) : null,
       p.note ? h("p", { class: "note" }, p.note) : null,
+      me ? h("p", { class: "dist", id: "dist", role: "status" }, h("i", { class: "me-icon", "aria-hidden": "true" }), distText(p)) : null,
       h("dl", { class: "facts" }, h("dt", {}, "Lat, long"), h("dd", {}, lat + ", " + lng)),
       h("div", { class: "actions" },
         h("a", { class: "btn primary", href: "https://www.google.com/maps/dir/?api=1&destination=" + lat + "," + lng, target: "_blank", rel: "noopener" }, "Directions"),
+        me ? null : h("button", { class: "btn ghost", type: "button", onclick: () => { if (!isWide()) window.scrollTo({ top: 0, behavior: "smooth" }); startLocate(); } }, "Show where I am"),
         h("button", { class: "btn ghost", type: "button", onclick: () => copy(placeLink(p), "Link copied. Send it to a courier or add it to delivery notes.") }, "Copy link to this house"),
         h("button", { class: "btn ghost", type: "button", onclick: () => select(null) }, "Back to list")));
   }
@@ -313,7 +316,7 @@
     if (o && fly) map.flyTo(o.marker.getLatLng(), Math.max(map.getZoom(), 17), { duration: .6 });
     if (fly && !isWide()) { try { document.getElementById("q").blur(); } catch (_) {} window.scrollTo({ top: 0, behavior: "smooth" }); }
     try { history.replaceState(null, "", id ? "#h/" + id : location.pathname + location.search); } catch (_) {}
-    refreshSelection(); scheduleDeclutter(); renderSheet();
+    refreshSelection(); scheduleDeclutter(); renderSheet(); showFind();
   }
   function startAdd(prefill) {
     mode = "add"; selId = null; refreshSelection(); addMsg = null;
@@ -374,6 +377,97 @@
   }
   let toastT = 0;
   function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); }
+
+  /* ---------- where am I? ----------
+     The visitor's position is only used in their browser to draw the dot and work
+     out the distance. It is never sent anywhere or stored. */
+  const locBtn = document.getElementById("locate"), findBtn = document.getElementById("findme");
+  let me = null, meDot = null, meAcc = null, watchId = null, fitOnFix = false, wantWatch = false;
+  const meIcon = L.divIcon({ className: "me-pin", html: "<span></span>", iconSize: [24, 24], iconAnchor: [12, 12] });
+  function metres(a, b) {
+    const R = 6371000, t = x => x * Math.PI / 180;
+    const dLat = t(b[0] - a[0]), dLng = t(b[1] - a[1]);
+    const s = Math.sin(dLat / 2) ** 2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(s));
+  }
+  function compass(a, b) {
+    const t = x => x * Math.PI / 180;
+    const y = Math.sin(t(b[1] - a[1])) * Math.cos(t(b[0]));
+    const x = Math.cos(t(a[0])) * Math.sin(t(b[0])) - Math.sin(t(a[0])) * Math.cos(t(b[0])) * Math.cos(t(b[1] - a[1]));
+    const deg = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    return ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(deg / 45) % 8];
+  }
+  function distText(p) {
+    if (!me) return "";
+    const d = metres(me.ll, [p.lat, p.lng]);
+    if (d < 40) return "You're here, or very close.";
+    const far = d < 1000 ? Math.round(d / 10) * 10 + " m" : (d / 1000).toFixed(d < 10000 ? 1 : 0) + " km";
+    return p.name + " is about " + far + " to the " + compass(me.ll, [p.lat, p.lng]) + " of you.";
+  }
+  function updateDist() {
+    const el = document.getElementById("dist"), p = all().find(x => x.id === selId);
+    if (el && p) el.lastChild.textContent = distText(p);
+  }
+  function showFind() { findBtn.hidden = !(selId && !me && watchId === null && mode === "browse"); }
+  // frame the visitor and the house, keeping clear of the map buttons (right)
+  // and, on phones, the floating pill and the sheet's rounded edge (bottom)
+  function frameBoth(o) {
+    const wide = isWide();
+    map.fitBounds(L.latLngBounds([me.ll, o.marker.getLatLng()]), {
+      paddingTopLeft: [wide ? 60 : 40, wide ? 60 : 70],
+      paddingBottomRight: [wide ? 200 : 150, wide ? 60 : 130], maxZoom: 17
+    });
+  }
+  function onPos(pos) {
+    const first = !me;
+    me = { ll: [pos.coords.latitude, pos.coords.longitude], acc: pos.coords.accuracy };
+    if (!meDot) {
+      meAcc = L.circle(me.ll, { radius: me.acc, className: "me-acc", interactive: false }).addTo(map);
+      meDot = L.marker(me.ll, { icon: meIcon, interactive: false, keyboard: false, zIndexOffset: 2000 }).addTo(map);
+    } else { meDot.setLatLng(me.ll); meAcc.setLatLng(me.ll).setRadius(me.acc); }
+    meAcc.setStyle({ opacity: me.acc > 2000 ? 0 : 1, fillOpacity: me.acc > 2000 ? 0 : .12 });
+    locBtn.setAttribute("aria-pressed", "true");
+    document.getElementById("toast").hidden = true;
+    if (fitOnFix) {
+      fitOnFix = false;
+      const o = selId && markers.get(selId);
+      if (o) frameBoth(o);
+      else map.flyTo(me.ll, Math.max(map.getZoom(), 16), { duration: .6 });
+    }
+    if (first) { renderSheet(); showFind(); } else updateDist();
+  }
+  function onErr(err) {
+    // a hiccup after we already have a fix (tunnel, weak signal): keep the last dot and keep listening
+    if (me && !(err && err.code === 1)) return;
+    stopWatch();
+    if (err && err.code === 1) toast("Location is blocked for this site. Allow it in your browser's settings to see where you are.");
+    else toast("Couldn't find your location. Check location services are switched on and try again.");
+    showFind();
+  }
+  function stopWatch() { if (watchId !== null) { try { navigator.geolocation.clearWatch(watchId); } catch (_) {} } watchId = null; }
+  function startWatch() {
+    if (watchId !== null) return;
+    watchId = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+  }
+  function startLocate() {
+    if (!("geolocation" in navigator)) return toast("This browser can't share your location.");
+    if (me) { // already showing: frame the visitor (and the house, if one is open)
+      const o = selId && markers.get(selId);
+      if (o) frameBoth(o);
+      else map.flyTo(me.ll, Math.max(map.getZoom(), 16), { duration: .6 });
+      return;
+    }
+    wantWatch = true; fitOnFix = true; findBtn.hidden = true;
+    toast("Finding where you are…");
+    startWatch();
+  }
+  locBtn.onclick = startLocate;
+  findBtn.onclick = startLocate;
+  // save battery: stop following while the page is in the background
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") stopWatch();
+    else if (wantWatch && me) startWatch();
+  });
 
   /* ---------- controls ---------- */
   document.getElementById("zin").onclick = () => map.zoomIn();

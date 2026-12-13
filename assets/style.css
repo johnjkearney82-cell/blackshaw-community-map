@@ -145,7 +145,25 @@ h1 small{display:block;font-weight:500;font-size:.8rem;letter-spacing:0;color:va
   font-size:.88rem;font-weight:700;z-index:1001;max-width:calc(100% - 80px);text-align:center;box-shadow:var(--shadow-lift);display:flex;align-items:center;gap:8px}
 .addhint::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--target);flex:none}
 .app.adding .legend{display:none}
-.toast{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.9rem;font-weight:600;z-index:1102;max-width:calc(100% - 32px);box-shadow:var(--shadow-lift)}
+
+/* where the visitor is: the familiar blue dot, with a halo for how accurate it is */
+:root{--me:#1a73e8}
+@media (prefers-color-scheme:dark){:root{--me:#5aa2ff}}
+.me-pin{background:none;border:0}
+.me-pin span{display:block;width:18px;height:18px;border-radius:50%;background:var(--me);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:no-preference){.me-pin span{animation:mebeat 2s ease-in-out infinite}}
+@keyframes mebeat{0%,100%{box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 0 color-mix(in srgb,var(--me) 40%,transparent)}50%{box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 9px color-mix(in srgb,var(--me) 0%,transparent)}}
+.me-acc{fill:var(--me);fill-opacity:.12;stroke:var(--me);stroke-opacity:.35;stroke-width:1}
+#locate[aria-pressed="true"]{color:var(--me)}
+#locate[aria-pressed="true"] .ti{fill:currentColor}
+#locate{border-radius:10px;box-shadow:var(--shadow-soft)}
+.findme{position:absolute;left:50%;transform:translateX(-50%);top:12px;z-index:1001;border:0;border-radius:999px;background:var(--bg);color:var(--ink);
+  font-weight:700;padding:10px 16px 10px 12px;box-shadow:var(--shadow-lift);cursor:pointer;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.me-icon{width:14px;height:14px;border-radius:50%;background:var(--me);border:2.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--me) 45%,transparent);flex:none}
+.app.has-sel .legend{display:none}
+.dist{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--me) 10%,var(--bg));font-weight:600}
+.dist .me-icon{width:12px;height:12px}
+.toast{pointer-events:none;position:absolute;left:50%;bottom:40px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.9rem;font-weight:600;z-index:1102;max-width:calc(100% - 32px);box-shadow:var(--shadow-lift)}
 /* the floating pill that takes phone users from the map to the details (Airbnb's "Show map" button, inverted) */
 .tonext{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(40px + env(safe-area-inset-bottom,0px));z-index:1001;border:0;border-radius:999px;
   background:var(--ink);color:var(--bg);font-weight:700;padding:12px 20px;box-shadow:var(--shadow-lift);cursor:pointer;white-space:nowrap}
