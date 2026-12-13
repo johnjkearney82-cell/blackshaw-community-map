@@ -248,7 +248,7 @@
       } else sheet.appendChild(list(res));
       return;
     }
-    sheet.appendChild(h("h2", { class: "count" }, all().length + " places on the map"));
+    sheet.appendChild(h("h2", { class: "count" }, all().length + " houses on the map"));
     sheet.appendChild(h("p", { class: "empty", style: "margin-bottom:10px" }, "Search by house name, or tap a pin on the map. If your house isn't here yet, add it."));
     sheet.appendChild(list(all().slice().sort((a, b) => a.name.localeCompare(b.name))));
     sheet.appendChild(about());
