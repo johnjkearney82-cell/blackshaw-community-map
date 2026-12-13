@@ -101,6 +101,12 @@ h1 small{display:block;font-weight:500;font-size:.8rem;letter-spacing:0;color:va
 .pin.added span{background:var(--moss);color:#fff}
 .pin.landmark span{color:var(--gorse)}
 .pin:hover span{transform:scale(1.12)}
+/* zoomed out, the pins shrink to dots so the village doesn't become one big cluster */
+.map-far .pin span{transform:scale(.55)}
+.map-far .pin svg{opacity:0}
+.map-far .pin:hover span{transform:scale(.8)}
+.map-far .pin.sel span{transform:none}
+.map-far .pin.sel svg{opacity:1}
 .pin.sel span{background:var(--ink);color:var(--bg);box-shadow:0 0 0 3px var(--bg),var(--shadow-lift)}
 .lbl.leaflet-tooltip{background:var(--bg);border:0;border-radius:999px;box-shadow:var(--shadow-soft);padding:3px 10px;
   font-family:var(--f);font-weight:700;font-size:12.5px;color:var(--ink);white-space:nowrap;line-height:1.5}
