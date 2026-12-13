@@ -104,6 +104,9 @@ h1 small{display:block;font-weight:500;font-size:.8rem;letter-spacing:0;color:va
 /* zoomed out, the pins shrink to dots so the village doesn't become one big cluster */
 .map-far .pin span{transform:scale(.55)}
 .map-far .pin svg{opacity:0}
+.map-far .pin.listed span{box-shadow:inset 0 0 0 5px var(--moss),var(--shadow-soft)}
+.map-far .pin.landmark span{background:var(--gorse);box-shadow:0 0 0 2px var(--bg),var(--shadow-soft)}
+.map-far .pin.added span{box-shadow:0 0 0 2px var(--bg),var(--shadow-soft)}
 .map-far .pin:hover span{transform:scale(.8)}
 .map-far .pin.sel span{transform:none}
 .map-far .pin.sel svg{opacity:1}
