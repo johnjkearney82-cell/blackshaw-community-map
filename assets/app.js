@@ -65,22 +65,21 @@
   })();
 
   /* ---------- markers ---------- */
-  function cottageSvg(kind) {
-    if (kind === "landmark") return '<svg viewBox="-12 -12 24 24"><path class="wall" d="M0 -9L9 0L0 9L-9 0Z"/></svg>';
-    return '<svg viewBox="-12 -12 24 24"><path class="wall" d="M-8 7V-.8L0 -8.4L8 -.8V7Z"/>' +
-      '<path class="roof" d="M-9.2 0L0 -9.2L9.2 0L7.6 1L0 -6.6L-7.6 1Z"/><rect class="roof" x="-1.6" y="2.4" width="3.2" height="4.6"/></svg>';
-  }
+  const GLYPH = {
+    house: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.2 12 4.6l7.5 6.6V19.5h-5v-5h-5v5h-5z"/></svg>',
+    landmark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19 12l-7 8.5L5 12z"/></svg>'
+  };
+  const kindOf = p => p.src === "added" ? "added" : p.kind === "landmark" ? "landmark" : "listed";
   function iconFor(p, sel) {
-    const kind = p.src === "added" ? "added" : p.kind === "landmark" ? "landmark" : "listed";
-    const size = sel ? 34 : 24;
+    const kind = kindOf(p), size = sel ? 40 : 30;
     return L.divIcon({
-      className: "cot " + kind + (sel ? " sel" : ""), html: cottageSvg(p.src === "added" ? "house" : p.kind),
+      className: "pin " + kind + (sel ? " sel" : ""), html: "<span>" + (kind === "landmark" ? GLYPH.landmark : GLYPH.house) + "</span>",
       iconSize: [size, size], iconAnchor: [size / 2, size / 2]
     });
   }
   function addMarker(p) {
     const m = L.marker([p.lat, p.lng], { icon: iconFor(p, false), title: p.name, alt: p.name, keyboard: true, riseOnHover: true })
-      .bindTooltip(p.name, { permanent: true, direction: "right", offset: [10, 0], className: "lbl", interactive: false })
+      .bindTooltip(p.name, { permanent: true, direction: "right", offset: [14, 0], className: "lbl", interactive: false })
       .on("click", () => select(p.id, false))
       .addTo(map);
     markers.set(p.id, { marker: m, place: p });
@@ -114,12 +113,12 @@
     for (const [id, o] of markers) {
       const t = o.marker.getTooltip(); const el = t && t.getElement(); if (!el) continue;
       const pt = map.latLngToContainerPoint(o.marker.getLatLng());
-      items.push({ id, el, pt, w: o.place.name.length * 6.8 + 6, p: o.place });
+      items.push({ id, el, pt, w: o.place.name.length * 7.1 + 22, p: o.place });
     }
     items.sort((a, b) => (b.id === selId) - (a.id === selId) || (b.p.src === "added") - (a.p.src === "added") || a.p.name.length - b.p.name.length);
-    const boxes = items.map(i => ({ x: i.pt.x - 11, y: i.pt.y - 11, w: 22, h: 22 }));
+    const boxes = items.map(i => ({ x: i.pt.x - 16, y: i.pt.y - 16, w: 32, h: 32 }));
     for (const i of items) {
-      const b = { x: i.pt.x + 10, y: i.pt.y - 9, w: i.w, h: 18 };
+      const b = { x: i.pt.x + 16, y: i.pt.y - 13, w: i.w, h: 26 };
       const hit = boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
       const show = i.id === selId || !hit;
       i.el.style.visibility = show ? "" : "hidden";
@@ -176,13 +175,10 @@
     return e;
   };
   function swatch(p) {
-    const mark = p.kind === "landmark" && p.src !== "added";
-    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    s.setAttribute("viewBox", "0 0 14 14"); s.setAttribute("class", "lg"); s.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", mark ? "M7 1.5L12.5 7 7 12.5 1.5 7Z" : "M2 13V6.5L7 2l5 4.5V13Z");
-    path.setAttribute("style", "fill:var(--" + (p.src === "added" ? "heather" : mark ? "paper" : "stone") + ")");
-    s.appendChild(path); return s;
+    const k = kindOf(p), i = document.createElement("i");
+    i.className = "pin-mini " + k; i.setAttribute("aria-hidden", "true");
+    i.innerHTML = k === "landmark" ? GLYPH.landmark : GLYPH.house;
+    return i;
   }
   function matches() {
     const q = query.trim().toLowerCase(); if (!q) return [];
@@ -196,7 +192,7 @@
   }
   function about() {
     return h("div", { class: "about" },
-      h("p", {}, "Stone cottages are Historic England listed buildings. Purple cottages are houses neighbours have added, checked by a volunteer before they appear."),
+      h("p", {}, "White pins are Historic England listed buildings. Green pins are houses neighbours have added, each checked by a volunteer before it appears. Gold pins are inns and landmarks."),
       h("p", {}, "House names only. We never show who lives anywhere. ", h("a", { href: "privacy.html" }, "Privacy notice"), "."),
       CFG.contactEmail ? h("p", {}, "To correct or remove a house, email " + CFG.contactEmail + ".") : null);
   }
@@ -252,8 +248,8 @@
       } else sheet.appendChild(list(res));
       return;
     }
-    sheet.appendChild(h("p", { class: "eyebrow" }, "Houses on the map · " + all().length));
-    sheet.appendChild(h("p", { class: "empty", style: "margin-bottom:10px" }, "Search for a house by name, or tap a cottage on the map. If your house isn't here yet, use Add your house."));
+    sheet.appendChild(h("h2", { class: "count" }, all().length + " places on the map"));
+    sheet.appendChild(h("p", { class: "empty", style: "margin-bottom:10px" }, "Search by house name, or tap a pin on the map. If your house isn't here yet, add it."));
     sheet.appendChild(list(all().slice().sort((a, b) => a.name.localeCompare(b.name))));
     sheet.appendChild(about());
   }
@@ -262,7 +258,7 @@
   function placeCard(p) {
     const lat = p.lat.toFixed(5), lng = p.lng.toFixed(5);
     return h("div", { class: "place" },
-      h("p", { class: "eyebrow" }, p.src === "added" ? "Added by a neighbour" : p.kind === "landmark" ? "Landmark · listed" : "Listed building"),
+      h("p", { class: "eyebrow" }, p.src === "added" ? "Added by a neighbour" : p.kind === "landmark" ? "Listed landmark" : "Listed building"),
       h("h2", {}, p.name),
       p.lane ? h("p", { class: "meta" }, p.lane) : null,
       p.note ? h("p", { class: "note" }, p.note) : null,
@@ -406,6 +402,7 @@
 
   document.getElementById("addBtn").onclick = () => mode === "add" ? cancelAdd() : startAdd("");
   const qIn = document.getElementById("q");
+  document.getElementById("go").onclick = () => { qIn.focus(); renderDrop(); };
   qIn.addEventListener("input", () => {
     query = qIn.value;
     if (mode === "add") cancelAdd();
