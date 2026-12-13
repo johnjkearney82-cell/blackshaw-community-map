@@ -23,3 +23,6 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 ## Status
 - First version built 25 Oct 2026. See README.md for setup steps and what's outstanding (approval sheet, config URL, boundary file, end-to-end test, parish council review).
+
+## Releasing changes
+- GitHub Pages lets browsers cache files for ~10 minutes. After changing `assets/style.css`, `assets/app.js` or `config.js`, bump the `?v=` number on their links in `index.html` and `privacy.html`, or phones may mix old and new files.
